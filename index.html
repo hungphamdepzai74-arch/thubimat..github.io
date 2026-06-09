@@ -1,0 +1,316 @@
+from flask import Flask, render_template_string
+from pyngrok import ngrok
+
+app = Flask(__name__)
+
+# --- ĐIỀN NGROK AUTHTOKEN CỦA BẠN VÀO ĐÂY ---
+NGROK_TOKEN = "ĐIỀN_TOKEN_CỦA_BẠN_VÀO_ĐÂY"
+
+# Giao diện Web Tỏ Tình (Cây đào to, Anime Loli, Giấu chữ tuyệt đối, Nổ tim)
+HTML_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thư Bí Mật Từ Đức Toàn 💌</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #ffe5ec 0%, #ffc2d1 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        .title {
+            font-size: 24px;
+            color: #d81b60;
+            margin-bottom: 60px;
+            text-align: center;
+            font-weight: bold;
+            text-shadow: 1px 1px 3px rgba(255,255,255,0.8);
+            z-index: 10;
+            line-height: 1.5;
+            padding: 0 20px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+        .cherry-tree {
+            position: absolute;
+            bottom: -20px;
+            left: -50px;
+            width: 450px;
+            height: auto;
+            z-index: 0;
+            opacity: 0.65;
+            pointer-events: none;
+        }
+        .anime-loli {
+            position: absolute;
+            bottom: 0;
+            right: 10px;
+            width: 180px;
+            height: auto;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .petal, .heart-fall {
+            position: absolute;
+            pointer-events: none;
+            z-index: 2;
+            animation: fall linear forwards;
+        }
+        .petal {
+            background: #ffb3c1;
+            border-radius: 150% 0 150% 150%;
+            transform: rotate(45deg);
+        }
+        .heart-fall { color: #ff4d6d; }
+        @keyframes fall {
+            0% { transform: translateY(-20px) translateX(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 0.9; }
+            100% { transform: translateY(105vh) translateX(120px) rotate(450deg); opacity: 0; }
+        }
+        .heart-burst {
+            position: absolute;
+            color: #ff1a40;
+            font-size: 24px;
+            pointer-events: none;
+            z-index: 15;
+            animation: burst 1s ease-out forwards;
+        }
+        @keyframes burst {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+            100% { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(0); opacity: 0; }
+        }
+        .envelope-wrapper {
+            position: relative;
+            width: 320px;
+            height: 220px;
+            cursor: pointer;
+            z-index: 6;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border-radius: 6px;
+        }
+        .envelope-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: #ff758c;
+            border-radius: 6px;
+            z-index: 1;
+        }
+        .letter {
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+            height: 190px;
+            background-color: #fffafb;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffccd5' fill-opacity='0.25' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E");
+            border-radius: 4px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            opacity: 0; 
+            transform: translateY(20px); 
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 25px;
+            box-sizing: border-box;
+            font-size: 19px;
+            font-weight: bold;
+            color: #4a4a4a;
+            line-height: 1.6;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s ease;
+        }
+        .envelope-front-bottom {
+            position: absolute;
+            bottom: 0; left: 0; width: 0; height: 0;
+            border-style: solid; border-width: 0 160px 120px 160px;
+            border-color: transparent transparent #ff8fa3 transparent;
+            z-index: 4;
+        }
+        .envelope-front-left {
+            position: absolute;
+            bottom: 0; left: 0; width: 0; height: 0;
+            border-style: solid; border-width: 220px 0 0 160px;
+            border-color: transparent transparent transparent #ffa4b6;
+            z-index: 4;
+        }
+        .envelope-front-right {
+            position: absolute;
+            bottom: 0; right: 0; width: 0; height: 0;
+            border-style: solid; border-width: 220px 160px 0 0;
+            border-color: transparent #ffa4b6 transparent transparent;
+            z-index: 4;
+        }
+        .flap {
+            position: absolute;
+            top: 0; left: 0; width: 0; height: 0;
+            border-style: solid; border-width: 120px 160px 0 160px;
+            border-color: #ff758c transparent transparent transparent;
+            z-index: 5;
+            transform-origin: top;
+            transition: transform 0.5s ease-in-out;
+        }
+        .wax-seal {
+            position: absolute;
+            top: 105px; left: 140px; width: 40px; height: 40px;
+            background: radial-gradient(circle, #ff1a40 0%, #c40024 100%);
+            border-radius: 50%;
+            z-index: 6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.5);
+            transition: all 0.3s ease;
+        }
+        .wax-seal::before {
+            content: "❤"; color: #ffccd5; font-size: 22px; text-shadow: 0 -1px 2px rgba(0,0,0,0.6);
+        }
+        .envelope-wrapper.open .flap { transform: rotateX(180deg); z-index: 1; }
+        .envelope-wrapper.open .wax-seal { transform: scale(0); opacity: 0; }
+        .envelope-wrapper.open .letter { opacity: 1; transform: translateY(-135px); z-index: 7; }
+        .hint {
+            margin-top: 30px; color: #c44569; font-size: 15px; font-weight: bold; z-index: 10;
+            background: rgba(255,255,255,0.6); padding: 6px 18px; border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <svg class="cherry-tree" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 0,100 Q 25,75 40,45 T 55,5" fill="none" stroke="#4a3126" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 20,70 Q 38,62 42,48" fill="none" stroke="#4a3126" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="40" cy="40" r="16" fill="#ffb3c1" opacity="0.75"/>
+        <circle cx="52" cy="28" r="19" fill="#ffccd5" opacity="0.85"/>
+        <circle cx="55" cy="8" r="14" fill="#ffb3c1" opacity="0.8"/>
+    </svg>
+
+    <svg class="anime-loli" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="25" cy="70" r="12" fill="#9b5de5"/>
+        <circle cx="75" cy="70" r="12" fill="#9b5de5"/>
+        <path d="M 35,80 L 65,80 L 75,115 L 25,115 Z" fill="#ff4d6d"/>
+        <ellipse cx="50" cy="55" rx="26" ry="24" fill="#ffe0bd"/>
+        <ellipse cx="34" cy="62" rx="4" ry="2.5" fill="#ff8fa3" opacity="0.6"/>
+        <ellipse cx="66" cy="62" rx="4" ry="2.5" fill="#ff8fa3" opacity="0.6"/>
+        <ellipse cx="38" cy="54" rx="5" ry="7" fill="#2b2b2b"/>
+        <ellipse cx="62" cy="54" rx="5" ry="7" fill="#2b2b2b"/>
+        <circle cx="36" cy="51" r="2" fill="#fff"/>
+        <circle cx="60" cy="51" r="2" fill="#fff"/>
+        <path d="M 47,64 Q 50,67 53,64" fill="none" stroke="#2b2b2b" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M 22,45 Q 50,25 78,45 Q 80,65 74,75 Q 50,42 26,75 Q 20,65 22,45 Z" fill="#b5179e"/>
+        <text x="16" y="58" font-size="12" fill="#ff1a40">❤</text>
+        <text x="70" y="58" font-size="12" fill="#ff1a40">❤</text>
+    </svg>
+
+    <div class="title" id="main-title">
+        Hãy mở nó ra.<br>Đức Toàn đã dành cho bạn 1 lá thư bí mật 💖
+    </div>
+
+    <div class="envelope-wrapper" onclick="openEnvelope(event)">
+        <div class="envelope-back"></div>
+        <div class="letter">
+            Thanh Hà trong bức thư này k ko có gì cả mày mở lmj :))) 😂
+        </div>
+        <div class="envelope-front-left"></div>
+        <div class="envelope-front-right"></div>
+        <div class="envelope-front-bottom"></div>
+        <div class="flap"></div>
+        <div class="wax-seal"></div>
+    </div>
+
+    <div class="hint" id="hint-text">Chạm vào cục sáp trái tim để mở thư</div>
+
+    <script>
+        function createDroplets() {
+            const body = document.body;
+            setInterval(() => {
+                const petal = document.createElement('div');
+                petal.classList.add('petal');
+                petal.style.left = Math.random() * 100 + 'vw';
+                const size = Math.random() * 8 + 6;
+                petal.style.width = size + 'px'; petal.style.height = size + 'px';
+                petal.style.animationDuration = Math.random() * 3 + 4 + 's';
+                body.appendChild(petal);
+
+                const heart = document.createElement('div');
+                heart.classList.add('heart-fall');
+                heart.innerHTML = '❤';
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.fontSize = Math.random() * 10 + 10 + 'px';
+                heart.style.animationDuration = Math.random() * 3 + 3 + 's';
+                body.appendChild(heart);
+
+                setTimeout(() => petal.remove(), 7000);
+                setTimeout(() => heart.remove(), 6000);
+            }, 350);
+        }
+        window.onload = createDroplets;
+
+        function openEnvelope(e) {
+            const wrapper = document.querySelector('.envelope-wrapper');
+            if (wrapper.classList.contains('open')) return;
+            wrapper.classList.add('open');
+            document.getElementById('main-title').innerHTML = "Bất ngờ chưa? =))))";
+            document.getElementById('hint-text').style.display = 'none';
+
+            const rect = wrapper.getBoundingClientRect();
+            const clickX = rect.left + rect.width / 2;
+            const clickY = rect.top + rect.height / 2;
+
+            for (let i = 0; i < 25; i++) {
+                const burstHeart = document.createElement('div');
+                burstHeart.classList.add('heart-burst');
+                burstHeart.innerHTML = '❤';
+                burstHeart.style.left = clickX + 'px'; burstHeart.style.top = clickY + 'px';
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 120 + 60;
+                const x = Math.cos(angle) * speed;
+                const y = Math.sin(angle) * speed - 80;
+                burstHeart.style.setProperty('--x', x + 'px');
+                burstHeart.style.setProperty('--y', y + 'px');
+                document.body.appendChild(burstHeart);
+                setTimeout(() => burstHeart.remove(), 1000);
+            }
+        }
+    </script>
+</body>
+</html>
+"""
+
+@app.route('/')
+def index():
+    return render_template_string(HTML_TEMPLATE)
+
+if __name__ == '__main__':
+    print("=== ĐANG KHỞI TẠO HỆ THỐNG CÚ LỪA ===")
+    try:
+        # Cấu hình Token Ngrok tự động kích hoạt đường hầm mạng công khai
+        ngrok.set_auth_token(NGROK_TOKEN)
+        public_url = ngrok.connect(5000).public_url
+        
+        print("\n" + "="*50)
+        print(f" LINK ĐỂ GỬI CHO THANH HÀ: {public_url}")
+        print(" (Bạn có thể mang link này lên tinyurl.com để ngụy trang thành bucthubimat)")
+        print("="*50 + "\n")
+        
+    except Exception as e:
+        print(f" Lỗi kết nối Ngrok: {e}")
+        print(" Vui lòng kiểm tra xem đã điền đúng NGROK_TOKEN chưa!")
+
+    # Chạy Flask Server local ngầm
+    app.run(port=5000, debug=False, use_reloader=False)
